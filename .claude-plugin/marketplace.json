@@ -1,0 +1,12 @@
+{
+  "name": "bitdevops",
+  "description": "Plugin do Bitdev Ops para o Claude Code: diga \"publica\" e receba a URL do app no ar.",
+  "owner": { "name": "Bitsafeti" },
+  "plugins": [
+    {
+      "name": "bitdevops",
+      "source": "./plugin",
+      "description": "Publica o app do projeto aberto no Bitdev Ops e devolve a URL."
+    }
+  ]
+}

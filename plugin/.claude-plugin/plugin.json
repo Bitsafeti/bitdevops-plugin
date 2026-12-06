@@ -1,0 +1,33 @@
+{
+  "name": "bitdevops",
+  "displayName": "Bitdev Ops",
+  "version": "0.2.21",
+  "description": "Publica o app do projeto aberto no Bitdev Ops e devolve a URL (\"publica\").",
+  "author": { "name": "Bitsafeti" },
+  "repository": "https://github.com/Bitsafeti/bitdevops-plugin",
+  "license": "UNLICENSED",
+  "types": "./types/index.d.ts",
+  "keywords": ["deploy", "publicar", "hosting"],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Chave do Bitdev Ops",
+      "description": "Opcional. Com login (diga \"entra no Bitdev Ops\"), o login vale para ver os dados e a chave bd_... só publica no cliente dela. Para ficar sem chave, digite - (deixar vazio mantém a chave anterior). Fica no cofre de credenciais do Claude Code; nunca cole a chave no chat.",
+      "sensitive": true,
+      "required": false
+    },
+    "api_url": {
+      "type": "string",
+      "title": "URL da API",
+      "description": "Opcional. Deixe vazio para usar a API padrão do Bitdev Ops (https://api.bitdevops.com.br). Preencha só se recebeu outro endereço (https://...).",
+      "required": false,
+      "default": "https://api.bitdevops.com.br"
+    },
+    "ca_file": {
+      "type": "string",
+      "title": "CA extra (opcional)",
+      "description": "Caminho de um arquivo PEM com a CA da API, quando ela não é pública (ex.: ambiente de teste). Vazio = só as CAs do sistema.",
+      "default": ""
+    }
+  }
+}

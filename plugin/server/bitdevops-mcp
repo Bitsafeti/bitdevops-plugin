@@ -1,0 +1,15 @@
+#!/bin/sh
+# Lançador do servidor MCP do Bitdev Ops no Linux e no macOS: escolhe o binário deste sistema e processador.
+# No Windows o Claude Code abre o bitdevops-mcp.exe desta mesma pasta (o .mcp.json aponta para server/bitdevops-mcp).
+set -eu
+case "$(uname -s)" in
+  Linux) os=linux ;;
+  Darwin) os=darwin ;;
+  *) echo "Bitdev Ops: sistema $(uname -s) não suportado (Linux, macOS ou Windows)" >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+  x86_64 | amd64) arch=amd64 ;;
+  arm64 | aarch64) arch=arm64 ;;
+  *) echo "Bitdev Ops: processador $(uname -m) não suportado (x86_64 ou arm64)" >&2; exit 1 ;;
+esac
+exec "$(dirname "$0")/bitdevops-mcp-$os-$arch" "$@"
