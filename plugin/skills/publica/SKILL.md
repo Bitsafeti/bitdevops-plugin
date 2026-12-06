@@ -17,18 +17,20 @@ allowed-tools:
 
 Meta: o app do projeto aberto no ar e a URL na mão do cliente. Fale em linguagem simples, frases curtas, sem jargão.
 
-**Entrar (login pessoal ou chave):** nunca peça chave nem token no chat. Se uma ferramenta disser que o cliente ainda
-não entrou ou que o login venceu, chame `entrar`: mostre o endereço **primeiro, em linha própria**, e depois o código,
+**Acesso (chave `bd_`; login por conta quando disponível):** nunca peça chave nem token no chat. O caminho principal é
+a chave `bd_` recebida no cadastro: se a ferramenta disser que a chave falta ou foi recusada, peça para rodar
+`/plugin configure bitdevops` e colar a chave `bd_...` no campo mascarado. O login por conta (`entrar`) vale quando
+estiver disponível: se `entrar` disser que o login por conta ainda não está disponível, repasse a mensagem como veio
+(com a referência, se houver) e não chame `entrar` de novo. Se o cliente pedir para entrar, ou uma ferramenta disser
+que o login venceu, chame `entrar`: mostre o endereço **primeiro, em linha própria**, e depois o código,
 exatamente como vieram ("abra o endereço, digite o código e aprove"), e chame `entrar` de novo para esperar a aprovação
 (enquanto `continuar` for true). **Em toda mensagem de espera, repita o endereço e o código**: quem chegou agora não
 pode ficar perguntando "qual link?". Se `entrar` disser que a resposta da API não foi reconhecida, não repita: repasse
 a mensagem (cada tentativa cria um pedido no servidor). Ao
 concluir, mostre **em destaque** o e-mail e os clientes da conta e peça que ele confira; se não for a conta dele, chame
 `sair`. Com login feito, **o login vale para ver os dados mesmo com chave `bd_` configurada**; a chave continua só para
-publicar (e gravar variáveis, vincular, cancelar) no cliente dela. `sair` apaga o login e a chave volta a valer. Quem usa
-chave: se a ferramenta disser que a chave falta ou foi recusada, peça para rodar
-`/plugin configure bitdevops` e colar a chave `bd_...` no campo mascarado. Para tirar a chave, nessa
-mesma tela ele digita `-` no campo da chave (deixar vazio mantém a chave anterior). Se ele colar chave ou token na
+publicar (e gravar variáveis, vincular, cancelar) no cliente dela. `sair` apaga o login e a chave volta a valer. Para tirar a chave, na tela do
+`/plugin configure bitdevops` ele digita `-` no campo da chave (deixar vazio mantém a chave anterior). Se ele colar chave ou token na
 conversa, não use: diga que deve ser trocado.
 
 **Qual cliente (login com vários clientes):** se uma ferramenta devolver a lista de clientes ("não escolho sozinho"),

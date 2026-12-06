@@ -1,7 +1,7 @@
 {
   "name": "bitdevops",
   "displayName": "Bitdev Ops",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "description": "Publica o app do projeto aberto no Bitdev Ops e devolve a URL (\"publica\").",
   "author": { "name": "Bitsafeti" },
   "repository": "https://github.com/Bitsafeti/bitdevops-plugin",
@@ -12,7 +12,7 @@
     "api_key": {
       "type": "string",
       "title": "Chave do Bitdev Ops",
-      "description": "Opcional. Com login (diga \"entra no Bitdev Ops\"), o login vale para ver os dados e a chave bd_... só publica no cliente dela. Para ficar sem chave, digite - (deixar vazio mantém a chave anterior). Fica no cofre de credenciais do Claude Code; nunca cole a chave no chat.",
+      "description": "Cole a chave bd_... recebida no cadastro. Fica no cofre de credenciais do Claude Code; nunca cole a chave no chat. Login por conta (\"entra no Bitdev Ops\"), quando disponível: o login vale para ver os dados e a chave só publica no cliente dela. Para ficar sem chave, digite - (deixar vazio mantém a chave anterior).",
       "sensitive": true,
       "required": false
     },
