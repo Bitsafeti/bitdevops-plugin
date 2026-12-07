@@ -17,18 +17,18 @@ allowed-tools:
 
 Meta: o app do projeto aberto no ar e a URL na mão do cliente. Fale em linguagem simples, frases curtas, sem jargão.
 
-**Acesso (chave `bd_`; login por conta quando disponível):** nunca peça chave nem token no chat. O caminho principal é
-a chave `bd_` recebida no cadastro: se a ferramenta disser que a chave falta ou foi recusada (ou o cliente pedir para
-configurar ou trocar a chave), chame `configurar_chave` (o Claude Code pede permissão para usar essa ferramenta e
-para `apagar_chave`: é esperado e de propósito; diga ao cliente que pode permitir): mostre o endereço devolvido **primeiro, em linha própria**,
-diga que a página abriu (ou que ele abra o endereço) no navegador deste computador e que cole a chave `bd_...` lá e
-clique em Guardar; chame `configurar_chave` de novo para esperar (enquanto `continuar` for true, repetindo o endereço) e,
-em `pronto`, diga de qual cliente é a chave e siga o pedido. Funciona no aplicativo de desktop, no terminal e no VS Code.
-No terminal e no VS Code também dá por `/plugin configure bitdevops` (essa chave, se preenchida, vale antes da guardada).
-Para apagar a chave guardada: `apagar_chave`. O login por conta (`entrar`) vale quando
-estiver disponível: se `entrar` disser que o login por conta ainda não está disponível, repasse a mensagem como veio
-(com a referência, se houver) e não chame `entrar` de novo. Se o cliente pedir para entrar, ou uma ferramenta disser
-que o login venceu, chame `entrar`: mostre o endereço **primeiro, em linha própria**, e depois o código,
+**Acesso (chave `bd_`):** nunca peça chave nem token no chat. Para informar a chave, o cliente diz **"configura a chave
+do Bitdev Ops"**: se a ferramenta disser que a chave falta ou foi recusada (ou o cliente pedir para configurar ou trocar
+a chave), chame `configurar_chave` (o Claude Code pode pedir permissão para usar essa ferramenta e `apagar_chave`; se
+pedir, diga ao cliente que pode permitir): mostre o resumo como veio, com o endereço **em linha própria** (a página abre
+no navegador deste computador; se não abriu, ele abre o endereço), para colar a chave `bd_...` lá e clicar em Guardar;
+chame `configurar_chave` de novo para esperar (enquanto `continuar` for true, repetindo o endereço) e, em `pronto`,
+mostre o cliente **em destaque**, peça que ele confira e siga o pedido. Funciona no aplicativo de desktop, no terminal e
+no VS Code. No terminal e no VS Code também dá por `/plugin configure bitdevops` (essa chave, se preenchida, vale antes
+da guardada). Para apagar a chave guardada: `apagar_chave`. **Com a chave, não fale do login por conta** (`entrar`):
+quem usa a chave não precisa dele. Se o cliente pedir para entrar, ou uma ferramenta disser
+que o login venceu, chame `entrar` (se `entrar` disser que o login por conta ainda não está disponível, repasse a
+mensagem como veio, com a referência, se houver, e não chame `entrar` de novo): mostre o endereço **primeiro, em linha própria**, e depois o código,
 exatamente como vieram ("abra o endereço, digite o código e aprove"), e chame `entrar` de novo para esperar a aprovação
 (enquanto `continuar` for true). **Em toda mensagem de espera, repita o endereço e o código**: quem chegou agora não
 pode ficar perguntando "qual link?". Se `entrar` disser que a resposta da API não foi reconhecida, não repita: repasse
