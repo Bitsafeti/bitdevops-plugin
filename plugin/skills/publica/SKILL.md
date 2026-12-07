@@ -18,8 +18,14 @@ allowed-tools:
 Meta: o app do projeto aberto no ar e a URL na mão do cliente. Fale em linguagem simples, frases curtas, sem jargão.
 
 **Acesso (chave `bd_`; login por conta quando disponível):** nunca peça chave nem token no chat. O caminho principal é
-a chave `bd_` recebida no cadastro: se a ferramenta disser que a chave falta ou foi recusada, peça para rodar
-`/plugin configure bitdevops` e colar a chave `bd_...` no campo mascarado. O login por conta (`entrar`) vale quando
+a chave `bd_` recebida no cadastro: se a ferramenta disser que a chave falta ou foi recusada (ou o cliente pedir para
+configurar ou trocar a chave), chame `configurar_chave` (o Claude Code pede permissão para usar essa ferramenta e
+para `apagar_chave`: é esperado e de propósito; diga ao cliente que pode permitir): mostre o endereço devolvido **primeiro, em linha própria**,
+diga que a página abriu (ou que ele abra o endereço) no navegador deste computador e que cole a chave `bd_...` lá e
+clique em Guardar; chame `configurar_chave` de novo para esperar (enquanto `continuar` for true, repetindo o endereço) e,
+em `pronto`, diga de qual cliente é a chave e siga o pedido. Funciona no aplicativo de desktop, no terminal e no VS Code.
+No terminal e no VS Code também dá por `/plugin configure bitdevops` (essa chave, se preenchida, vale antes da guardada).
+Para apagar a chave guardada: `apagar_chave`. O login por conta (`entrar`) vale quando
 estiver disponível: se `entrar` disser que o login por conta ainda não está disponível, repasse a mensagem como veio
 (com a referência, se houver) e não chame `entrar` de novo. Se o cliente pedir para entrar, ou uma ferramenta disser
 que o login venceu, chame `entrar`: mostre o endereço **primeiro, em linha própria**, e depois o código,
@@ -29,7 +35,7 @@ pode ficar perguntando "qual link?". Se `entrar` disser que a resposta da API n�
 a mensagem (cada tentativa cria um pedido no servidor). Ao
 concluir, mostre **em destaque** o e-mail e os clientes da conta e peça que ele confira; se não for a conta dele, chame
 `sair`. Com login feito, **o login vale para ver os dados mesmo com chave `bd_` configurada**; a chave continua só para
-publicar (e gravar variáveis, vincular, cancelar) no cliente dela. `sair` apaga o login e a chave volta a valer. Para tirar a chave, na tela do
+publicar (e gravar variáveis, vincular, cancelar) no cliente dela. `sair` apaga o login e a chave volta a valer. Para tirar a chave da configuração, na tela do
 `/plugin configure bitdevops` ele digita `-` no campo da chave (deixar vazio mantém a chave anterior). Se ele colar chave ou token na
 conversa, não use: diga que deve ser trocado.
 
@@ -40,7 +46,7 @@ versão o login só **vê** dados: com chave configurada, publicar (e as outras 
 em uso for o da chave, e o resultado diz "publicando com a chave do cliente X"; se recusar porque o cliente em uso é
 outro (ou porque ele estava vendo outro cliente), repasse ao cliente como veio e só chame de novo com `cliente=` se ele
 confirmar. App em subpasta: passe a mesma `pasta` de `publicar` também a `definir_variaveis` e `cancelar`. Sem chave, se `publicar` responder que publicar pelo
-login chega na próxima versão, repasse ao cliente (ele pode configurar a chave `bd_` do cliente para publicar agora).
+login chega na próxima versão, repasse ao cliente (ele pode informar a chave `bd_` do cliente, com `configurar_chave`, para publicar agora).
 
 ## 1. Conferir o projeto (antes de enviar; só leitura, segundos)
 
@@ -58,13 +64,16 @@ Leia o projeto sem instalar nada e sem rodar o app. **Não abra `.env`, `.env.pr
    `build` e de um `start` que sirva em `$PORT`.
 4. **Variáveis:** procure `process.env.` só nos arquivos de código (`.js`, `.ts`, `.mjs`, `.cjs`, `.jsx`, `.tsx`), fora
    de `node_modules/` e de qualquer `.env*`; o `.env.example`, se existir, também lista nomes. Compare com a ferramenta
-   `variaveis` (só nomes). `PORT`, `DATABASE_URL` e `PG*` vêm da plataforma. Ignore as que têm valor padrão no código.
+   `variaveis` (só nomes). `PORT`, `DATABASE_URL` e `PG*` vêm da plataforma (e as `S3_*`, quando o plano inclui
+   arquivos: veja "Arquivos no disco"). Ignore as que têm valor padrão no código.
 5. **Banco:** se usa Postgres (`pg`, `postgres`, Prisma, Knex, Sequelize, Drizzle..., ou lê `DATABASE_URL`), a
-   conexão tem de vir de `DATABASE_URL`. MongoDB, MySQL e SQLite não são oferecidos. Chame `quem_sou` e veja `banco`:
-   - `banco: false` e o app usa Postgres: **pare antes de publicar** e avise: "Seu projeto ainda não tem banco; peça
-     à Bitdev Ops para ligar. Sem banco o app cai ao iniciar." Só publique se o cliente disser que quer publicar
-     assim mesmo.
-   - `banco` ausente: não deu para conferir; avise numa linha e siga.
+   conexão tem de vir de `DATABASE_URL`. MongoDB, MySQL e SQLite não são oferecidos. Banco é item do plano: chame
+   `quem_sou` e veja `banco_estado` (ou `banco`):
+   - `não contratado` (`banco: false`) e o app usa Postgres: **pare antes de publicar** e avise em linguagem simples:
+     "Seu app precisa de banco de dados e o seu plano não inclui banco. Para ter, fale com a Bitdev Ops. Sem banco o app
+     cai ao iniciar." Só publique se o cliente disser que quer publicar assim mesmo.
+   - `contratado`: a plataforma entrega o `DATABASE_URL`; nada a gravar.
+   - ausente: não deu para conferir; avise numa linha e siga.
    - Migração no início (ex.: `prisma migrate deploy` no `start`) funciona, mas deixa o início lento: o app tem até
      uns 2 minutos para abrir a porta. Seed pesado no `start` pode passar disso; se for o caso, avise.
 6. **E-mail:** só por API HTTPS (Resend, SES, SendGrid...); SMTP (porta 25/587) não sai.
@@ -121,7 +130,7 @@ Leia o projeto sem instalar nada e sem rodar o app. **Não abra `.env`, `.env.pr
   em arquivo.
 - Binário compilado na pasta (o resultado de `go build`) é recusado no envio: apague ou ponha no `.gitignore`.
 
-### Arquivos no disco (uploads): S3 do cliente
+### Arquivos no disco (uploads): S3 de arquivos
 
 Vale para Node, Python e Go. Procure nos arquivos de código (fora de `node_modules/`, `.venv/`, `vendor/` e `.env*`)
 sinais de que o app guarda arquivo no disco para usar depois:
@@ -137,12 +146,30 @@ sinais de que o app guarda arquivo no disco para usar depois:
 
 **Achou:** avise com arquivo e linha, em linguagem simples. Ex.: "Seu app grava os arquivos enviados no disco
 (`rotas/upload.js:12`). Aqui esse disco some a cada publicação, e cada uma das 2 cópias do app tem o seu: o arquivo
-some e pode não aparecer para outro visitante." Ofereça o caminho: guardar os arquivos num S3 do próprio cliente (AWS
-S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces ou outro compatível com S3). Não bloqueie: se ele quiser publicar
-assim mesmo, publique.
+some e pode não aparecer para outro visitante." Arquivos no S3 da Bitdev Ops são item do plano: chame `quem_sou` e veja
+`arquivos_estado`. Em nenhum caso bloqueie: se ele quiser publicar assim mesmo, publique.
 
-**Com o ok dele:**
-1. **Variáveis.** Use sempre estes nomes (nunca `AWS_*` para endereço e chave):
+**`arquivos_estado: pronto` ou `preparando` (o plano inclui arquivos):** diga "O seu plano já inclui um lugar para os
+arquivos: o bucket já vem pronto, então troque só o código." As variáveis `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`,
+`S3_FORCE_PATH_STYLE`, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` chegam prontas ao app: **não grave nenhuma
+`S3_*`** (a plataforma recusa) e não fale de chave na conversa. Se o app já tinha `S3_*` próprias gravadas (veja
+`variaveis`), elas deixam de valer: avise que o app passa a usar o bucket da plataforma e que os arquivos antigos
+continuam no S3 dele; com o ok do cliente, chame `definir_variaveis` com `remover=[...]` com exatamente essas `S3_*`
+(e tire-as do arquivo de variáveis do projeto). Com o ok dele, faça os passos 3 a 6 abaixo (código, arquivo
+privado, versão das bibliotecas, erro de assinatura). `preparando`: o bucket fica pronto em alguns minutos e o app
+reinicia sozinho já com as variáveis; pode publicar agora. O teto (`arquivos_teto_bytes`) conta também as versões
+antigas guardadas por 7 dias (arquivo apagado ou trocado por engano pode ser recuperado nesse prazo).
+
+**`arquivos_estado` ausente:** não deu para conferir o plano; avise numa linha ("não consegui conferir se o seu plano
+inclui arquivos") e siga com o aviso do disco acima. Não ofereça S3 próprio só por isso.
+
+**`arquivos_estado: não contratado`:** diga "Seu app precisa guardar arquivos e o seu plano não inclui
+arquivos no S3 da Bitdev Ops. Para ter, fale com a Bitdev Ops." Como alternativa, ofereça guardar os arquivos num S3
+do próprio cliente (AWS S3, Cloudflare R2, Backblaze B2, DigitalOcean Spaces ou outro compatível com S3) e, com o ok
+dele, faça os passos 1 a 6.
+
+**Passos:**
+1. **Variáveis (só S3 do cliente).** Use sempre estes nomes (nunca `AWS_*` para endereço e chave):
    - `S3_ENDPOINT`: endereço do serviço com `https://`, na porta padrão (R2: `https://<conta>.r2.cloudflarestorage.com`;
      AWS: `https://s3.<região>.amazonaws.com`). Endereço com outra porta (ex. `:9000`) ou numa rede interna não é
      alcançado daqui.
@@ -150,7 +177,7 @@ assim mesmo, publique.
    - `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY`: segredo. Peça ao cliente uma chave só para este app, com acesso só a
      este bucket.
    - `S3_PUBLIC_URL`: só se o bucket do cliente tem área pública (imagem de site). É o começo dos links públicos.
-2. **Gravar.** O cliente põe todas as `S3_*` num arquivo do projeto fora do git (ex. `.env.production`), junto com as
+2. **Gravar (só S3 do cliente).** O cliente põe todas as `S3_*` num arquivo do projeto fora do git (ex. `.env.production`), junto com as
    variáveis que o app já tem (o arquivo substitui todas). Depois você chama `definir_variaveis` com `arquivo`. Nunca
    peça nem mostre a chave na conversa.
 3. **Código.** Troque a gravação no disco pelo envio ao S3 (trechos abaixo). O `nome` dos trechos é gerado no
