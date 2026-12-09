@@ -62,6 +62,17 @@ Leia o projeto sem instalar nada e sem rodar o app. **Não abra `.env`, `.env.pr
    app sobe mas não responde.
 3. **Início:** `scripts.start` (ou `main`) no `package.json`. Framework com build (Next, Vite, Nest...) precisa de
    `build` e de um `start` que sirva em `$PORT`.
+   **A imagem do app sai sem as `devDependencies`** (npm): o `start` (e o `prestart`, e o que eles chamam com
+   `npm run`) não pode usar programa que só está em `devDependencies` (`vite preview`, `ts-node`, `tsx`, `nodemon`,
+   `tsc`, `prisma migrate deploy` com `prisma` em dev...). Se usar, avise ANTES de publicar: mova o pacote para
+   `dependencies` ou troque o `start` por um de produção (ex.: Vite: `vite build` no `build` e um `server.js` com
+   `node server.js` no `start`; TypeScript: `tsc` no `build` e `node dist/index.js` no `start`). Sem a troca a
+   plataforma publica com todas as `devDependencies` na imagem (avisa no resultado do `publicar`), e o scan de
+   segurança pode barrar por vulnerabilidade de ferramenta de build (ex.: o esbuild do Vite).
+   Confira também os `import`/`require` do arquivo de entrada do servidor (o do `start`/`main`, ex.: `server.js`, e os
+   arquivos locais que ele importa, sem varrer o projeto): pacote usado em tempo de execução tem de estar em
+   `dependencies`, não em `devDependencies` (sem isso o app cai ao iniciar com "Cannot find module"). Pacote
+   importado só por arquivo que o build empacota (ex.: `src/` de um app Vite/React) pode ficar em `devDependencies`.
 4. **Variáveis:** procure `process.env.` só nos arquivos de código (`.js`, `.ts`, `.mjs`, `.cjs`, `.jsx`, `.tsx`), fora
    de `node_modules/` e de qualquer `.env*`; o `.env.example`, se existir, também lista nomes. Compare com a ferramenta
    `variaveis` (só nomes). `PORT`, `DATABASE_URL` e `PG*` vêm da plataforma (e as `S3_*`, quando o plano inclui
@@ -79,6 +90,40 @@ Leia o projeto sem instalar nada e sem rodar o app. **Não abra `.env`, `.env.pr
 6. **E-mail:** só por API HTTPS (Resend, SES, SendGrid...); SMTP (porta 25/587) não sai.
 7. **O que ainda não oferecemos:** Redis, filas (RabbitMQ, Kafka, SQS), disco persistente (uploads ou arquivos gravados
    no disco somem a cada publicação: veja "Arquivos no disco" abaixo), servidor de e-mail próprio, workers/cron separados.
+
+### Monorepo (várias partes: API + site no mesmo repositório)
+
+Projeto Node com `workspaces` no `package.json`, `pnpm-workspace.yaml` ou `turbo.json` na raiz publica a partir da
+**raiz** (nunca com `pasta=` de um pacote: sem o lockfile da raiz a instalação quebra), com um `bitdevops.json` na raiz:
+
+```json
+{"partes": [
+  {"nome": "api", "pasta": "apps/api", "tipo": "web"},
+  {"nome": "web", "pasta": "apps/web", "tipo": "web", "build": "build", "inicio": "start"}
+]}
+```
+
+- Sem o arquivo e sem `start` na raiz, `publicar` não envia e devolve `bitdevops_json_proposto` (uma parte por pacote
+  com script `start`). Mostre ao cliente o arquivo e os apps/URLs que ele cria e só com o ok dele grave na raiz; depois
+  chame `publicar` de novo (mesmo `app`, sem `pasta`).
+- Cada parte vira um app `<app>-<nome>` com URL própria (`https://<app>-<nome>-<cliente>.bitdevops.app`), todas de um
+  build só. `build` e `inicio` são **nomes de scripts** do `package.json` da pasta (padrão: `start`; o `build` da raiz,
+  se existir, roda antes, ex.: `turbo run build`). Cada parte precisa de um `start` que sirva em `process.env.PORT`.
+- Lockfile da raiz obrigatório (`pnpm-lock.yaml`, `package-lock.json` ou `yarn.lock`); bun ainda não. Cada `pasta`
+  tem de estar nos workspaces da raiz (`pnpm-workspace.yaml` no pnpm; `workspaces` do `package.json` no npm/yarn).
+- **Plano:** cada parte é um app com 2 cópias (no mínimo 0,25 vCPU e 256 MB cada). Diga ao cliente quanto o projeto vai
+  ocupar (o `publicar` informa) e que o limite atual por cliente é 4 vCPU e 8 GiB; não bloqueie por isso.
+- Parte tirada do `bitdevops.json` não é apagada: `acompanhar` lista em `partes_fora_do_arquivo` os apps que seguem no
+  ar na versão antiga (ocupam o plano); para remover, o cliente apaga o app pela zona de perigo do painel.
+- Uma parte não pode ter o nome de um app que já existe e não é deste projeto (`part_conflict`): troque o nome da parte.
+- Só `"tipo": "web"` por enquanto; `worker`, `cron` e `estatico` (site Vite/React sem servidor) ainda não estão
+  disponíveis: diga isso ao cliente. Até 5 partes; `nome` com minúsculas, números e hífen, até 20 caracteres.
+- Variáveis são por parte: `variaveis`/`definir_variaveis`/`logs`/`status_app` com `app=<app>-<nome>`. Grave antes da
+  1ª publicação as que cada parte precisa. Dentro de cada app a plataforma já põe `BITDEVOPS_URL` (a URL da própria
+  parte) e `BITDEVOPS_URL_<NOME>` (de cada parte, ex.: `BITDEVOPS_URL_API`), também no build: use para o site achar a
+  API (ex.: `APP_URL` = `process.env.BITDEVOPS_URL_WEB`).
+- `acompanhar` mostra cada parte (no ar com a URL, falhou com o motivo, ou subindo); uma que falhou não derruba as
+  outras: mostre as URLs das que subiram e cuide da que falhou com `logs app=<app>-<nome>`.
 
 ### Python (Flask, FastAPI, Django)
 
@@ -128,7 +173,7 @@ Leia o projeto sem instalar nada e sem rodar o app. **Não abra `.env`, `.env.pr
   item 5 para `banco: false`.
 - **Disco:** só `/tmp` (ou `os.TempDir()`) é garantido para gravar, e some a cada publicação: nada de upload ou dado
   em arquivo.
-- Binário compilado na pasta (o resultado de `go build`) é recusado no envio: apague ou ponha no `.gitignore`.
+- Binário compilado na pasta (o resultado de `go build`) é recusado no envio: apague ou ponha no `.bitdevopsignore`.
 
 ### Arquivos no disco (uploads): S3 de arquivos
 
@@ -279,7 +324,14 @@ Cada ferramenta devolve `resumo` (o texto em linguagem simples) e, quando há, `
    fontes entram; programa já compilado (ELF, `.exe`) não.
    Mantenha o lockfile (`package-lock.json`, `uv.lock`, `poetry.lock`, `go.sum` e afins): ele cabe e é dele que sai o scan de
    dependências. `.venv/`, `venv/`, `__pycache__/` e `*.pyc` não vão. Passou de
-   um teto, a mensagem diz qual; tire arquivos gerados, dados e binários (ou ponha no `.gitignore`).
+   um teto, a mensagem diz qual e lista os maiores: siga "Projeto grande" na seção 3.
+   **Fica de fora sozinho, só quando o envio passaria de um teto** (o resumo diz quantos arquivos, quantos KiB e de
+   quais pastas; repasse em uma frase): as pastas `docs/`, `telas/`, `screenshots/`, `__snapshots__/`, `e2e/` e
+   `cypress/` que só têm imagem, vídeo ou design (pasta com código, rota ou texto fica) e os arquivos `*.psd`, `*.fig`,
+   `*.sketch`, `*.ai` e vídeos, menos o que está em `public/`, `static/`, `assets/` ou `src/` e o que o
+   `package.json` ou o código cita. Abaixo do teto sobe tudo. Se o app precisa de algo que saiu, ponha `!caminho` no `.bitdevopsignore` (ex.:
+   `!docs/`) e publique de novo. O `.bitdevopsignore` (na raiz do projeto, sintaxe do `.gitignore`) tira do envio o que
+   o git versiona mas não é do app; ele mesmo não é enviado, e nunca faz subir `.env`, credencial ou banco local.
    **App que já existe:** se `publicar` vier com `recusado: true`, o app já está no ar e nunca foi publicado desta
    pasta. Não insista: pergunte ao cliente se esta pasta deve substituir aquele app. Só com o "sim" dele, chame
    `vincular_app` (o Claude Code pede permissão) e publique de novo; se não, publique com outro nome em `app`. Nunca
@@ -322,7 +374,12 @@ Cada ferramenta devolve `resumo` (o texto em linguagem simples) e, quando há, `
   `CGO_ENABLED=0 go build ./...`).
 - Segredo no código (só quando o `resumo`/`problemas` falam em segredo): mostre arquivo e linha (nunca o valor) e proponha ler da variável de ambiente (`process.env` no Node, `os.environ` no Python, `os.Getenv` no Go) + `definir_variaveis` com
   `arquivo`.
-- Projeto grande: proponha pôr no `.gitignore` o que não é código (vídeos, dados, arquivos gerados).
+- **Projeto grande** (passou de um teto): a mensagem lista os maiores arquivos e pastas. Acrescente ao `.bitdevopsignore`
+  na raiz do projeto (crie se não existir) os caminhos que **claramente não são do app** (imagens de referência,
+  prints, vídeos, documentação, dados de exemplo, arquivos gerados), sem pedir confirmação, e diga ao cliente em uma
+  linha o que pôs; depois publique de novo. **Não mexa no `.gitignore`** para isso (ele é do git do cliente). Na dúvida
+  (ex.: imagem que pode aparecer no site), pergunte antes. Arquivo do app acima de 960 KiB que não pode sair: proponha
+  reduzir (comprimir a imagem ou o vídeo).
 - Proponha a correção, aplique depois do ok e ofereça publicar de novo.
 
 ## 4. Como está o app (depois de publicado)
