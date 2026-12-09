@@ -120,8 +120,10 @@ Projeto Node com `workspaces` no `package.json`, `pnpm-workspace.yaml` ou `turbo
   disponíveis: diga isso ao cliente. Até 5 partes; `nome` com minúsculas, números e hífen, até 20 caracteres.
 - Variáveis são por parte: `variaveis`/`definir_variaveis`/`logs`/`status_app` com `app=<app>-<nome>`. Grave antes da
   1ª publicação as que cada parte precisa. Dentro de cada app a plataforma já põe `BITDEVOPS_URL` (a URL da própria
-  parte) e `BITDEVOPS_URL_<NOME>` (de cada parte, ex.: `BITDEVOPS_URL_API`), também no build: use para o site achar a
-  API (ex.: `APP_URL` = `process.env.BITDEVOPS_URL_WEB`).
+  parte) e `BITDEVOPS_URL_<NOME>` (de cada parte, ex.: `BITDEVOPS_URL_API`), também no build. Se o código lê outro
+  nome (ex.: `API_URL`), grave a variável como referência: `API_URL=${BITDEVOPS_URL_API}` (veja "Endereço do próprio
+  app" abaixo); chame `definir_variaveis` com a `pasta` do projeto para a ferramenta achar as partes no
+  `bitdevops.json`.
 - `acompanhar` mostra cada parte (no ar com a URL, falhou com o motivo, ou subindo); uma que falhou não derruba as
   outras: mostre as URLs das que subiram e cuide da que falhou com `logs app=<app>-<nome>`.
 
@@ -147,7 +149,8 @@ Projeto Node com `workspaces` no `package.json`, `pnpm-workspace.yaml` ou `turbo
 - **Django:**
   - `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS` com o domínio do app (a URL que a publicação devolve; na 1ª publicação,
     leia de uma variável e grave depois que a URL sair), `SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")`,
-    `SECRET_KEY` e `DEBUG` de variáveis.
+    `SECRET_KEY` e `DEBUG` de variáveis. Para o domínio, grave `APP_URL=${BITDEVOPS_URL}` (veja "Endereço do próprio
+    app") e derive `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` dela no settings.
   - Estáticos: `whitenoise` no `MIDDLEWARE` e `STATIC_ROOT` definido; com `STATIC_ROOT`, o build roda
     `collectstatic` **sem as variáveis do app**: o settings tem de importar sem elas (`os.environ.get(...)` com
     reserva que não é segredo, nunca `os.environ["X"]` no import).
@@ -310,6 +313,26 @@ ficam guardadas e a 1ª publicação já sobe com elas (sem isso, um app com var
 - `definir_variaveis` **substitui TODAS**: inclua também as que já existem (veja `variaveis`). Se alguma atual
   sumiria, a ferramenta recusa e diz quais; só passe `remover=[...]` com exatamente essa lista depois de o cliente
   confirmar que quer apagá-las.
+
+**Endereço do próprio app:** o cliente não sabe a URL antes de publicar; quem cria é a plataforma. Nunca pergunte a
+URL ao cliente. Se o app pede o próprio endereço (`APP_URL`, `BASE_URL`, `PUBLIC_URL`, `SITE_URL`, `NEXTAUTH_URL`,
+origem de CORS, URL de callback/retorno), grave a variável como **referência**:
+- `APP_URL=${BITDEVOPS_URL}` (a URL do próprio app; em projeto com partes, a da própria parte) ou
+  `${BITDEVOPS_URL_<NOME>}` (a de outra parte, ex.: `API_URL=${BITDEVOPS_URL_API}`). Pode ter texto em volta
+  (`${BITDEVOPS_URL}/auth/callback`) e mais de uma (`CORS_ORIGIN=${BITDEVOPS_URL},${BITDEVOPS_URL_SITE}`).
+- A plataforma troca pela URL ao gravar; a resposta mostra a troca (`APP_URL = ${BITDEVOPS_URL} → https://...`).
+  Pode ir em `vars` (não é segredo) ou no arquivo, junto com os segredos.
+- `variaveis` mostra o endereço que o app VAI ter (antes da 1ª publicação) e os nomes disponíveis; mostre ao cliente.
+  Nome que não existe é recusado com a lista dos disponíveis. Para o texto literal `${BITDEVOPS_...}`, escreva
+  `$${BITDEVOPS_...}`. Outros `${...}` não são trocados (no arquivo, são recusados).
+- Variável pública lida no build do front (`VITE_*`, `NEXT_PUBLIC_*`) ainda não recebe as variáveis do cliente:
+  a referência vale para o que o servidor lê ao rodar.
+
+**Chave que o app gera uma vez** (ex.: `LINK_CHAVE`, `SESSION_SECRET`, `JWT_SECRET`): peça ao cliente para gerar um
+valor aleatório forte no computador dele (ex. `openssl rand -base64 32`) e pôr no arquivo de variáveis fora do git;
+grave com `arquivo`. Nunca gere nem mostre o valor na conversa. Par de chaves (ex.: VAPID de notificação, pública e
+privada): o cliente gera o par com a ferramenta da biblioteca (ex. `npx web-push generate-vapid-keys`), põe as duas no
+arquivo e grava com `arquivo`; a plataforma não gera.
 
 ## 2. Publicar e acompanhar
 
