@@ -332,6 +332,9 @@ Cada ferramenta devolve `resumo` (o texto em linguagem simples) e, quando há, `
    `package.json` ou o código cita. Abaixo do teto sobe tudo. Se o app precisa de algo que saiu, ponha `!caminho` no `.bitdevopsignore` (ex.:
    `!docs/`) e publique de novo. O `.bitdevopsignore` (na raiz do projeto, sintaxe do `.gitignore`) tira do envio o que
    o git versiona mas não é do app; ele mesmo não é enviado, e nunca faz subir `.env`, credencial ou banco local.
+   **O `.gitignore` também tira** (com ou sem git; o resumo diz quantos caminhos e até 5 exemplos; repasse em uma
+   frase). Se o build ou o app precisam de um deles, siga o que o resumo diz (`git add -f caminho` ou `!caminho` no
+   `.gitignore`), nunca para arquivo de segredo.
    **App que já existe:** se `publicar` vier com `recusado: true`, o app já está no ar e nunca foi publicado desta
    pasta. Não insista: pergunte ao cliente se esta pasta deve substituir aquele app. Só com o "sim" dele, chame
    `vincular_app` (o Claude Code pede permissão) e publique de novo; se não, publique com outro nome em `app`. Nunca
