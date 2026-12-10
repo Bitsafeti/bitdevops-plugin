@@ -18,9 +18,11 @@ allowed-tools:
 
 Meta: o app do projeto aberto no ar e a URL na mão do cliente. Fale em linguagem simples, frases curtas, sem jargão.
 
-**Vocabulário (Cliente > Projeto > Aplicação):** **cliente** é a empresa que contrata (a chave `bd_` é de um cliente;
-antes o plugin chamava isso de "projeto"); **projeto** é o sistema dele (ex.: "loja"), que agrupa as aplicações; cada
-**aplicação** é uma parte que roda, com endereço próprio. Por enquanto todo projeto tem só o ambiente **produção**.
+**Vocabulário (Cliente > Projeto > Ambiente > Aplicação):** **cliente** é a empresa que contrata (a chave `bd_` é de um
+cliente; antes o plugin chamava isso de "projeto"); **projeto** é o sistema dele (ex.: "loja"), que agrupa as aplicações;
+cada **aplicação** é uma parte que roda, com endereço próprio. Todo projeto tem o ambiente **produção** (o que os
+usuários usam); quando a plataforma tem ambientes, pode ter também a **homologação** (cópia para testar: apps
+`<nome>-hmlg`, com endereço, banco e variáveis próprios, 1 cópia por app, dentro do mesmo plano).
 
 **Acesso (chave `bd_`):** nunca peça chave nem token no chat. Para informar a chave, o cliente diz **"configura a chave
 do Bitdev Ops"**: se a ferramenta disser que a chave falta ou foi recusada (ou o cliente pedir para configurar ou trocar
@@ -449,6 +451,18 @@ Cada ferramenta devolve `resumo` (o texto em linguagem simples) e, quando há, `
    **Sem a quem perguntar** (execução automática, sem o cliente na conversa): não pare na pergunta; chame `publicar`
    com `projeto=` ou `app=` já informados no pedido e, sem nenhum, com `app=<sugestao>` (publica como antes: o app é o
    próprio projeto). O comando `publicar` de CI (GitHub/GitLab) nunca pergunta.
+   **Ambiente (toda publicação, quando a plataforma tem ambientes):** se `publicar` voltar com `pergunta: "ambiente"`,
+   nada foi enviado: pergunte ao cliente se publica na **produção** ou na **homologação**; nunca escolha sozinho. Chame
+   `publicar` de novo com os mesmos parâmetros e `ambiente=producao` ou `ambiente=homologacao`. Com
+   `pergunta: "confirmar_producao"` (o projeto tem homologação e o envio vai para a produção), pergunte ao usuário nesta
+   conversa e espere a resposta: `confirma_producao=true` **só depois de o usuário responder que sim**, nunca por conta
+   própria. Sem a quem perguntar (execução automática): `ambiente=producao`; num projeto com homologação a produção só
+   segue se quem configurou a automação passou `ambiente=producao` **e** `confirma_producao=true` no pedido; sem isso,
+   não publique e diga o motivo.
+   Na homologação o endereço é o do app com `-hmlg` (ex.: `https://loja-hmlg-<cliente>.bitdevops.app`); variáveis,
+   logs, saúde e status da homologação: as mesmas ferramentas com `ambiente=homologacao` (cada ambiente tem as suas
+   variáveis: grave as da homologação antes da 1ª publicação dela). O endereço único do projeto (`rota`) ainda não
+   existe na homologação: publique a homologação sem `rota` (cada parte com o endereço próprio).
    Nome de app ou projeto novo não pode terminar em `-hmlg` nem ser `hmlg` (reservados para a homologação). Se vier
    `avisos_nome`, repasse em uma linha: o app publica, mas a homologação dele não vai caber (nome com mais de 25 letras).
    Nunca saem da máquina: `.env`, `.env.*` e `.envrc` (menos os exemplos `.env.example`, `.env.sample`, `.env.template`, `.env.dist` e `.env.defaults`), `.claude/`, `.mcp.json` e arquivos de credencial (`.npmrc`,

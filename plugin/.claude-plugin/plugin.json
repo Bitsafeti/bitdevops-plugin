@@ -1,7 +1,7 @@
 {
   "name": "bitdevops",
   "displayName": "Bitdev Ops",
-  "version": "0.2.33",
+  "version": "0.2.34",
   "description": "Publica o app do projeto aberto no Bitdev Ops e devolve a URL (\"publica\").",
   "author": { "name": "Bitsafeti" },
   "repository": "https://github.com/Bitsafeti/bitdevops-plugin",
