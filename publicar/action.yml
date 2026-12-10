@@ -1,0 +1,80 @@
+# Publicar no Bitdev Ops pelo GitHub Actions (uses: Bitsafeti/bitdevops-plugin/publicar@v0.2.33).
+# Usa o binário do plugin que vem NESTA versão do repositório (o GitHub baixa o repositório na ref do "uses"), confere
+# o sha256 contra o SHA256SUMS da mesma versão e roda "bitdevops-mcp publicar". Nada é baixado de outro lugar.
+# Só publica nos eventos push, workflow_dispatch, schedule e release (lista de permitidos; o binário confere de novo):
+# código de pull request (de fork, inclusive) nunca publica com a chave.
+name: Publicar no Bitdev Ops
+description: Publica o app no Bitdev Ops com a chave de publicação restrita ao app e devolve a URL.
+author: Bitdev Ops
+inputs:
+  app:
+    description: Nome do app no Bitdev Ops (o mesmo da chave de publicação).
+    required: true
+  chave:
+    description: Chave de publicação (bdp_), sempre de um segredo do repositório, ex. secrets.BITDEVOPS_PUBLISH_KEY.
+    required: true
+  pasta:
+    description: Pasta do projeto dentro do repositório.
+    required: false
+    default: "."
+  esperar:
+    description: "true = espera a publicação terminar, mostra as etapas e a URL e falha o passo se a publicação falhar."
+    required: false
+    default: "true"
+  prazo:
+    description: Prazo da espera (ex. 45m).
+    required: false
+    default: "45m"
+  tudo:
+    description: "true = projeto com várias partes: constrói e troca todas (sem isso, só as partes que mudaram)."
+    required: false
+    default: "false"
+outputs:
+  url:
+    description: URL do app no ar (com esperar true).
+    value: ${{ steps.publicar.outputs.url }}
+  publicacao:
+    description: Id da publicação.
+    value: ${{ steps.publicar.outputs.publicacao }}
+runs:
+  using: composite
+  steps:
+    - name: Recusar evento fora da lista
+      if: ${{ !contains(fromJSON('["push","workflow_dispatch","schedule","release"]'), github.event_name) }}
+      shell: bash
+      env:
+        BD_EVENTO: ${{ github.event_name }}
+      run: |
+        echo "::error::O Bitdev Ops só publica nos eventos push, workflow_dispatch, schedule e release (este: ${BD_EVENTO}). Pull request nunca publica."
+        exit 1
+    - name: Publicar
+      id: publicar
+      shell: bash
+      env:
+        BITDEVOPS_PUBLISH_KEY: ${{ inputs.chave }}
+        BD_APP: ${{ inputs.app }}
+        BD_PASTA: ${{ inputs.pasta }}
+        BD_ESPERAR: ${{ inputs.esperar }}
+        BD_PRAZO: ${{ inputs.prazo }}
+        BD_TUDO: ${{ inputs.tudo }}
+        BD_RAIZ: ${{ github.action_path }}/..
+      run: |
+        set -euo pipefail
+        case "${RUNNER_OS}/${RUNNER_ARCH}" in
+          Linux/X64) bin=bitdevops-mcp-linux-amd64 ;;
+          Linux/ARM64) bin=bitdevops-mcp-linux-arm64 ;;
+          macOS/X64) bin=bitdevops-mcp-darwin-amd64 ;;
+          macOS/ARM64) bin=bitdevops-mcp-darwin-arm64 ;;
+          *) echo "::error::Sistema do runner sem binário do Bitdev Ops: ${RUNNER_OS}/${RUNNER_ARCH} (use Linux ou macOS)."; exit 1 ;;
+        esac
+        linha="$(grep -E "^[0-9a-f]{64}  plugin/server/${bin}\$" "$BD_RAIZ/SHA256SUMS" || true)"
+        if [ -z "$linha" ]; then echo "::error::SHA256SUMS sem o binário ${bin}."; exit 1; fi
+        if command -v sha256sum >/dev/null 2>&1; then
+          (cd "$BD_RAIZ" && printf '%s\n' "$linha" | sha256sum -c -)
+        else
+          (cd "$BD_RAIZ" && printf '%s\n' "$linha" | shasum -a 256 -c -)
+        fi
+        args=(publicar --app "$BD_APP" --pasta "$BD_PASTA")
+        if [ "$BD_ESPERAR" = "true" ]; then args+=(--esperar --prazo "$BD_PRAZO"); fi
+        if [ "$BD_TUDO" = "true" ]; then args+=(--tudo); fi
+        "$BD_RAIZ/plugin/server/${bin}" "${args[@]}"

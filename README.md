@@ -67,6 +67,61 @@ publica
 O Claude Code confere o projeto, envia, acompanha a publicação (de 10 a 30 minutos) e mostra a URL quando o app
 estiver no ar. Outros pedidos que funcionam: "como está meu app", "mostra os logs", "quero ver os dados do meu banco".
 
+## Publicar pelo GitHub / GitLab
+
+Em vez de dizer "publica" no Claude Code, o próprio repositório publica a cada push na branch que vai para o ar.
+
+1. No painel do Bitdev Ops, abra o app e vá em **Chaves de publicação**. Crie uma chave (pede o código do app
+   autenticador). Ela começa com `bdp_` e aparece uma vez só: copie na hora.
+2. Guarde a chave como segredo do repositório com o nome `BITDEVOPS_PUBLISH_KEY`. Nunca no código nem no arquivo do CI.
+3. Use um dos exemplos abaixo, com o nome do seu app.
+
+**Quem tem esta chave publica código que roda com as variáveis, o banco e os arquivos deste app. Trate como senha de
+produção. No repositório, só quem pode escrever na branch que publica deve ter acesso; no GitLab use variável protegida
+e mascarada.** A chave vale para o nome de envio do app (num projeto com várias partes, o projeto inteiro, inclusive
+partes novas). Para trocar (rotação): crie outra, troque o segredo e revogue a antiga no painel; revogada, ela para na
+hora. Todas as chaves do projeto ficam em Projeto > Chaves de publicação. Só publicam os eventos push,
+workflow_dispatch, schedule e release (GitHub) e os pipelines push, web, schedule, api e trigger (GitLab): pull request
+e merge request nunca. Depois que o repositório publica, uma publicação feita à mão pelo Claude Code vale só até o
+próximo push.
+
+**GitHub Actions** (`.github/workflows/bitdevops.yml`):
+
+```yaml
+name: Publicar no Bitdev Ops
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: bitdevops
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: producao # recomendado: ambiente com a branch protegida e o segredo guardado nele
+    steps:
+      - uses: actions/checkout@v7
+      # recomendado: fixe pelo sha do commit da tag (git ls-remote https://github.com/Bitsafeti/bitdevops-plugin v0.2.33)
+      - uses: Bitsafeti/bitdevops-plugin/publicar@<sha do commit da tag> # v0.2.33
+        with:
+          app: meu-app
+          chave: ${{ secrets.BITDEVOPS_PUBLISH_KEY }}
+```
+
+Fixar pelo sha do commit garante que o passo não muda se a tag mudar; `@v0.2.33` também funciona. Com o
+`environment` (Settings > Environments) limitado à branch protegida e o segredo guardado nele, só o que entra na
+branch protegida recebe a chave. O passo espera a publicação terminar, mostra as etapas e a URL (saída `url` do passo)
+e falha se a publicação falhar; se o prazo acabar com a publicação ainda rodando, sai com código 3 (acompanhe no
+painel).
+
+**GitLab CI**: copie o job de `gitlab/bitdevops-publicar.gitlab-ci.yml` (desta versão) para o `.gitlab-ci.yml` do
+projeto, troque `meu-app` pelo nome do app e crie a variável de CI/CD `BITDEVOPS_PUBLISH_KEY` (Settings > CI/CD >
+Variables, protegida e mascarada). O job baixa o binário desta versão e confere o sha256 escrito nele antes de rodar.
+
+O painel mostra de onde veio cada publicação: repositório, branch, commit curto, autor e mensagem do commit.
+
 ## Atualizar o plugin
 
 **Terminal e VS Code:** digite `/plugin`, vá à aba **Marketplaces**, escolha `bitdevops` e atualize (**Update
