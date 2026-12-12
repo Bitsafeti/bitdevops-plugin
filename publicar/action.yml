@@ -1,4 +1,4 @@
-# Publicar no Bitdev Ops pelo GitHub Actions (uses: Bitsafeti/bitdevops-plugin/publicar@v0.2.34).
+# Publicar no Bitdev Ops pelo GitHub Actions (uses: Bitsafeti/bitdevops-plugin/publicar@v0.2.36).
 # Usa o binário do plugin que vem NESTA versão do repositório (o GitHub baixa o repositório na ref do "uses"), confere
 # o sha256 contra o SHA256SUMS da mesma versão e roda "bitdevops-mcp publicar". Nada é baixado de outro lugar.
 # Só publica nos eventos push, workflow_dispatch, schedule e release (lista de permitidos; o binário confere de novo):

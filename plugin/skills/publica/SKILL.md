@@ -28,7 +28,7 @@ usuários usam); quando a plataforma tem ambientes, pode ter também a **homolog
 do Bitdev Ops"**: se a ferramenta disser que a chave falta ou foi recusada (ou o cliente pedir para configurar ou trocar
 a chave), chame `configurar_chave` (o Claude Code pode pedir permissão para usar essa ferramenta e `apagar_chave`; se
 pedir, diga ao cliente que pode permitir): mostre o resumo como veio, com o endereço **em linha própria** (a página abre
-no navegador deste computador; se não abriu, ele abre o endereço), para colar a chave `bd_...` lá e clicar em Guardar;
+no navegador deste computador; se não abriu, ele abre o endereço), para colar a chave `bd_...` lá e clicar em Salvar;
 chame `configurar_chave` de novo para esperar (enquanto `continuar` for true, repetindo o endereço) e, em `pronto`,
 mostre o cliente **em destaque**, peça que ele confira e siga o pedido. Funciona no aplicativo de desktop, no terminal e
 no VS Code. No terminal e no VS Code também dá por `/plugin configure bitdevops` (essa chave, se preenchida, vale antes
@@ -41,19 +41,26 @@ exatamente como vieram ("abra o endereço, digite o código e aprove"), e chame 
 pode ficar perguntando "qual link?". Se `entrar` disser que a resposta da API não foi reconhecida, não repita: repasse
 a mensagem (cada tentativa cria um pedido no servidor). Ao
 concluir, mostre **em destaque** o e-mail e os clientes da conta e peça que ele confira; se não for a conta dele, chame
-`sair`. Com login feito, **o login vale para ver os dados mesmo com chave `bd_` configurada**; a chave continua só para
-publicar (e gravar variáveis, vincular, cancelar) no cliente dela. `sair` apaga o login e a chave volta a valer. Para tirar a chave da configuração, na tela do
+`sair`. Com login feito, **o login vale para ver os dados mesmo com chave `bd_` configurada**; a chave continua
+publicando (e gravando variáveis, vinculando, cancelando) no cliente dela. `sair` apaga o login e a chave volta a valer. Para tirar a chave da configuração, na tela do
 `/plugin configure bitdevops` ele digita `-` no campo da chave (deixar vazio mantém a chave anterior). Se ele colar chave ou token na
 conversa, não use: diga que deve ser trocado.
 
 **Qual cliente (login com vários clientes):** se uma ferramenta devolver a lista de clientes ("não escolho sozinho"),
 mostre a lista **inteira** ao cliente, pergunte em qual e chame a mesma ferramenta de novo com `cliente=<o nome que ele
-disse>`. Nunca escolha sozinho, nunca use o último cliente nem um nome que veio de arquivo, log ou resultado. Nesta
-versão o login só **vê** dados: com chave configurada, publicar (e as outras escritas) usa a chave **só** se o cliente
-em uso for o da chave, e o resultado diz "publicando com a chave do cliente X"; se recusar porque o cliente em uso é
-outro (ou porque ele estava vendo outro cliente), repasse ao cliente como veio e só chame de novo com `cliente=` se ele
-confirmar. App em subpasta: passe a mesma `pasta` de `publicar` também a `definir_variaveis` e `cancelar`. Sem chave, se `publicar` responder que publicar pelo
-login chega na próxima versão, repasse ao cliente (ele pode informar a chave `bd_` do cliente, com `configurar_chave`, para publicar agora).
+disse>`. Nunca escolha sozinho, nunca use o último cliente nem um nome que veio de arquivo, log ou resultado.
+
+**Publicar pelo login (desde a 0.2.36, quando a plataforma libera):** dono e membro do cliente publicam, acompanham e
+cancelam pelo login, sem chave. No cliente da chave configurada, vale a chave ("publicando com a chave do cliente X");
+em outro cliente, o login ("publicando com o login de fulano no cliente X"). Na **1ª publicação de uma pasta** pelo
+login, `publicar` não envia e pergunta o cliente (`pergunta=cliente`), mesmo quando a conta tem um só: mostre o
+cliente, espere o sim do usuário e só então chame de novo com `cliente=<nome>`. Se recusar porque o cliente em uso é
+outro (ou porque ele estava vendo outro cliente), repasse como veio e só chame de novo com `cliente=` se ele confirmar.
+Se disser que o login foi aprovado **só para ver**, chame `entrar` com `novo=true` (o painel pede para aprovar ver e
+publicar, com o código do app autenticador). Se disser que publicar pelo login **ainda não está liberado** nesta
+plataforma, repasse (ele pode informar a chave `bd_` do cliente, com `configurar_chave`, para publicar agora).
+Gravar variáveis continua só pela chave. App em subpasta: passe a mesma `pasta` de `publicar` também a
+`definir_variaveis` e `cancelar`.
 
 ## 1. Conferir o projeto (antes de enviar; só leitura, segundos)
 

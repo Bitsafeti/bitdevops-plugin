@@ -42,7 +42,7 @@ configura a chave do Bitdev Ops
 ```
 
 O plugin abre no seu navegador uma página que só existe neste computador (endereço `http://127.0.0.1:...`, vale 5
-minutos e uma vez só). Cole a chave `bd_...` no campo mascarado e clique em **Guardar**: o plugin confere a chave no
+minutos e uma vez só). Cole a chave `bd_...` no campo mascarado e clique em **Salvar**: o plugin confere a chave no
 Bitdev Ops e o Claude mostra "Pronto: chave guardada neste computador. Cliente: ...". Confira se é o seu cliente. Se
 o navegador não abrir, abra o endereço que o Claude mostrar.
 
@@ -103,14 +103,14 @@ jobs:
     environment: producao # recomendado: ambiente com a branch protegida e o segredo guardado nele
     steps:
       - uses: actions/checkout@v7
-      # recomendado: fixe pelo sha do commit da tag (git ls-remote https://github.com/Bitsafeti/bitdevops-plugin v0.2.34)
-      - uses: Bitsafeti/bitdevops-plugin/publicar@<sha do commit da tag> # v0.2.34
+      # recomendado: fixe pelo sha do commit da tag (git ls-remote https://github.com/Bitsafeti/bitdevops-plugin v0.2.36)
+      - uses: Bitsafeti/bitdevops-plugin/publicar@<sha do commit da tag> # v0.2.36
         with:
           app: meu-app
           chave: ${{ secrets.BITDEVOPS_PUBLISH_KEY }}
 ```
 
-Fixar pelo sha do commit garante que o passo não muda se a tag mudar; `@v0.2.34` também funciona. Com o
+Fixar pelo sha do commit garante que o passo não muda se a tag mudar; `@v0.2.36` também funciona. Com o
 `environment` (Settings > Environments) limitado à branch protegida e o segredo guardado nele, só o que entra na
 branch protegida recebe a chave. O passo espera a publicação terminar, mostra as etapas e a URL (saída `url` do passo)
 e falha se a publicação falhar; se o prazo acabar com a publicação ainda rodando, sai com código 3 (acompanhe no
