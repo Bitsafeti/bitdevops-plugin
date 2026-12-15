@@ -1,4 +1,4 @@
-# Publicar no Bitdev Ops pelo GitLab CI (versão 0.2.36 do plugin). Copie este job para o .gitlab-ci.yml do projeto.
+# Publicar no Bitdev Ops pelo GitLab CI (versão 0.2.37 do plugin). Copie este job para o .gitlab-ci.yml do projeto.
 # Antes: crie a chave no painel do Bitdev Ops (app > Chaves de publicação) e grave como variável de CI/CD
 # BITDEVOPS_PUBLISH_KEY (Settings > CI/CD > Variables, protegida e mascarada). Troque BITDEVOPS_APP pelo nome do app.
 # O job baixa o binário desta versão do repositório público do plugin e confere o sha256 escrito aqui (o mesmo do
@@ -11,7 +11,7 @@ bitdevops-publicar:
   variables:
     BITDEVOPS_APP: "meu-app"
     BITDEVOPS_PASTA: "."
-    BITDEVOPS_PLUGIN_VERSAO: "0.2.36"
+    BITDEVOPS_PLUGIN_VERSAO: "0.2.37"
   rules:
     - if: $CI_PIPELINE_SOURCE !~ /^(push|web|schedule|api|trigger)$/
       when: never
@@ -20,8 +20,8 @@ bitdevops-publicar:
     - set -eu
     - |
       case "$(uname -m)" in
-        x86_64) bin=bitdevops-mcp-linux-amd64; sum="2aedc9c0bb50cb8b1ecdea51dc90f2a39ac823b9aeccb40e8d37ff9172012aeb" ;;
-        aarch64) bin=bitdevops-mcp-linux-arm64; sum="ad9b2335c019ee641770e874f6a5e510a23165032ab52858df8b15026c88a7ed" ;;
+        x86_64) bin=bitdevops-mcp-linux-amd64; sum="da37d82248b6639e2fba41e7ffeac55fa3bd8e67d725ce904f66d2ee4cc04bf3" ;;
+        aarch64) bin=bitdevops-mcp-linux-arm64; sum="d857563643698c087feab1c0a2c518aa63ea21de2e4c988ceb8e55d4be2e83f7" ;;
         *) echo "Arquitetura sem binário do Bitdev Ops: $(uname -m)"; exit 1 ;;
       esac
       wget -q -O /tmp/bitdevops-mcp "https://raw.githubusercontent.com/Bitsafeti/bitdevops-plugin/v${BITDEVOPS_PLUGIN_VERSAO}/plugin/server/${bin}"

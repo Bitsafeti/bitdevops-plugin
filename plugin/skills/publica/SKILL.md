@@ -12,6 +12,7 @@ allowed-tools:
   - mcp__plugin_bitdevops_bitdevops__acompanhar
   - mcp__plugin_bitdevops_bitdevops__logs
   - mcp__plugin_bitdevops_bitdevops__tarefas
+  - mcp__plugin_bitdevops_bitdevops__redis
 ---
 
 # Publicar no Bitdev Ops
@@ -101,8 +102,21 @@ Leia o projeto sem instalar nada e sem rodar o app. **Não abra `.env`, `.env.pr
    - ausente: não deu para conferir; avise numa linha e siga.
    - Migração no início (ex.: `prisma migrate deploy` no `start`) funciona, mas deixa o início lento: o app tem até
      uns 2 minutos para abrir a porta. Seed pesado no `start` pode passar disso; se for o caso, avise.
+   **Redis:** se o projeto usa Redis (`bullmq`, `bull`, `ioredis`, `redis`, `@redis/client`, `connect-redis`,
+   `@socket.io/redis-adapter`; Python `redis`, `rq`, `celery[redis]`; Go `go-redis`; ou lê `REDIS_URL`/`REDIS_*`),
+   chame a ferramenta `redis` (do projeto e ambiente em que vai publicar):
+   - `ligado: true`: a plataforma já entrega `REDIS_URL`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME` e
+     `REDIS_PASSWORD`; nada a gravar (o código lê `process.env.REDIS_URL`; Worker do BullMQ com
+     `maxRetriesPerRequest: null`).
+   - `ligado: false`: pergunte numa linha, antes de publicar: "Seu app usa Redis. Quer que eu ligue o Redis do projeto
+     (ocupa memória do plano; os dados ficam no disco do servidor, sem cópia externa)?". Com o sim, chame `ligar_redis`
+     (sem `tamanho_mb`, salvo pedido); com o não, siga sem Redis. Se `ligar_redis` perguntar `reaproveitar_dados`,
+     repasse a pergunta e espere a resposta; nunca decida sozinho.
+   - "ainda não está disponível": diga isso ao cliente; para fila, sugira uma tabela no Postgres (item 7).
+   - "exige plano de capacidade" ou "só aumenta": repasse a frase ao cliente e siga o `proximo_passo`.
+   - Não grave `REDIS_URL` nem `REDIS_*` com `definir_variaveis` num projeto com Redis ligado: a plataforma recusa.
 6. **E-mail:** só por API HTTPS (Resend, SES, SendGrid...); SMTP (porta 25/587) não sai.
-7. **O que ainda não oferecemos:** Redis, filas (RabbitMQ, Kafka, SQS), disco persistente (uploads ou arquivos gravados
+7. **O que ainda não oferecemos:** filas gerenciadas além do Redis (RabbitMQ, Kafka, SQS), disco persistente (uploads ou arquivos gravados
    no disco somem a cada publicação: veja "Arquivos no disco" abaixo), servidor de e-mail próprio, workers/cron separados.
 
 ### Monorepo (várias partes: API + site no mesmo repositório)
@@ -217,7 +231,15 @@ O formato certo para site SPA com API no mesmo repositório (login por cookie, s
   sem a aprovação no painel com o código do app autenticador; 1 por vez por projeto, prazo de 15 min, nunca repete
   sozinha). `tarefas` mostra as declaradas e as últimas execuções; `logs` com `tarefa=<id>` mostra os registros dela.
   O script tem de terminar (sair com 0 = deu certo) e ser seguro de rodar duas vezes.
-- Filas: Redis, Kafka e RabbitMQ gerenciados ainda não existem. Para fila, use uma tabela no Postgres do app (ex.:
+- Tamanho de cada cópia (só quando o cliente pedir, ou quando o app cai por falta de memória e ele aceita um maior):
+  mini (0,25 vCPU, 256 MB), pequeno (0,5 vCPU, 512 MB), medio (1 vCPU, 1 GB) ou grande (2 vCPU, 4 GB). Projeto de um
+  app só: parâmetro `tamanho` de `publicar`. Com `bitdevops.json`: `"tamanho": "grande"` na parte (web, worker ou cron;
+  site estático não tem). Vale até pedir outro; sem pedido o app fica com o tamanho que tem. Conta no plano: cópias ×
+  tamanho (o web tem 2 cópias: um web grande usa 4 vCPU e 8 GB do plano). O grande só existe com plano de capacidade
+  (web grande: C4 ou maior; worker grande de 1 cópia: C2 ou maior). Se `publicar` recusar por
+  plano (capacity_exceeded), repasse a mensagem como veio: nada foi construído e o app segue no tamanho de antes.
+- Filas: o Redis do projeto (item 5, "Redis") serve ao BullMQ e afins; Kafka e RabbitMQ gerenciados ainda não
+  existem. Sem Redis, use uma tabela no Postgres do app (ex.:
   `SELECT ... FOR UPDATE SKIP LOCKED`, ou pg-boss/graphile-worker no Node, procrastinate no Python). E-mail por SMTP
   ainda não sai da plataforma: use um serviço de e-mail por API HTTPS.
 - Se `publicar` recusar com "ainda não disponível neste servidor", a plataforma do cliente ainda não ligou o tipo: diga
@@ -273,6 +295,18 @@ O formato certo para site SPA com API no mesmo repositório (login por cookie, s
 - **Disco:** só `/tmp` (ou `os.TempDir()`) é garantido para gravar, e some a cada publicação: nada de upload ou dado
   em arquivo.
 - Binário compilado na pasta (o resultado de `go build`) é recusado no envio: apague ou ponha no `.bitdevopsignore`.
+
+### Imagem pronta (o cliente pede para publicar uma imagem, não o código)
+
+Só quando o cliente pedir isso (ex.: "publica a imagem nginxinc/nginx-unprivileged:1.27-alpine"): chame `publicar`
+com `imagem=<referência exatamente como ele informou>`. Nada da pasta é enviado. Regras (diga antes, em linguagem
+simples): imagem **pública** de Docker Hub, ghcr.io, quay.io ou registry.gitlab.com, com **tag ou digest**; precisa
+escutar na porta 8080 (variável `PORT`) e rodar **sem root** (imagem com `USER` numérico diferente de 0, como as
+variantes "unprivileged"); sem `ONBUILD` (imagens "base" para builds, como as terminadas em `-onbuild`) e sem
+`VOLUME`; só linux/amd64; até 1,5 GiB; no máximo 3 publicações de imagem por hora. As variáveis são as de sempre (`definir_variaveis`). Se a
+publicação falhar, repasse o `resumo` (ele diz o que trocar na imagem). Se `publicar` responder que publicar imagem
+própria ainda não está disponível, diga isso ao cliente como veio e não tente de novo (nem com outra imagem); o caminho é
+publicar o código do projeto.
 
 ### Arquivos no disco (uploads): S3 de arquivos
 
