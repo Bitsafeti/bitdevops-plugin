@@ -57,11 +57,13 @@ em outro cliente, o login ("publicando com o login de fulano no cliente X"). Na 
 login, `publicar` não envia e pergunta o cliente (`pergunta=cliente`), mesmo quando a conta tem um só: mostre o
 cliente, espere o sim do usuário e só então chame de novo com `cliente=<nome>`. Se recusar porque o cliente em uso é
 outro (ou porque ele estava vendo outro cliente), repasse como veio e só chame de novo com `cliente=` se ele confirmar.
-Se disser que o login foi aprovado **só para ver**, chame `entrar` com `novo=true` (o painel pede para aprovar ver e
-publicar, com o código do app autenticador). Se disser que publicar pelo login **ainda não está liberado** nesta
+Se disser que o login foi aprovado **só para ver**, chame `entrar` com `novo=true` (o painel pede para aprovar ver,
+publicar e variáveis, com o código do app autenticador). Se disser que publicar pelo login **ainda não está liberado** nesta
 plataforma, repasse (ele pode informar a chave `bd_` do cliente, com `configurar_chave`, para publicar agora).
-Gravar variáveis continua só pela chave. App em subpasta: passe a mesma `pasta` de `publicar` também a
-`definir_variaveis` e `cancelar`.
+**Gravar variáveis pelo login (desde a 0.2.38):** `definir_variaveis` segue as mesmas regras de cliente do publicar e
+só o **dono** do cliente grava pelo login; se recusar porque a conta é membro, repasse como veio (quem grava é o dono,
+ou quem tem a chave `bd_` do cliente). App novo que precisa de variáveis: grave antes de publicar, no mesmo cliente
+em que vai publicar. App em subpasta: passe a mesma `pasta` de `publicar` também a `definir_variaveis` e `cancelar`.
 
 ## 1. Conferir o projeto (antes de enviar; só leitura, segundos)
 
@@ -457,6 +459,21 @@ origem de CORS, URL de callback/retorno), grave a variável como **referência**
   `$${BITDEVOPS_...}`. Outros `${...}` não são trocados (no arquivo, são recusados).
 - Variável pública lida no build do front (`VITE_*`, `NEXT_PUBLIC_*`) ainda não recebe as variáveis do cliente:
   a referência vale para o que o servidor lê ao rodar.
+
+**Endereço interno entre as partes** (projeto com partes): uma parte chamar outra **de servidor para servidor** (a API
+do painel no servidor, o worker chamando a API) usa a referência interna `${BITDEVOPS_INTERNO_<NOME>}` (ex.:
+`API_INTERNA=${BITDEVOPS_INTERNO_API}`), que vira um endereço `http://` interno da plataforma: não sai do
+servidor e é http de propósito. O que roda **no navegador** (front, link, CORS, callback) usa sempre a pública `${BITDEVOPS_URL_<NOME>}`: o
+navegador não alcança o endereço interno. Só existe entre as partes `web` do **mesmo projeto e do mesmo ambiente**
+(worker e cron chamam, mas não têm endereço interno; outro projeto e a homologação/produção não se chamam por dentro).
+Se `variaveis` não lista nenhum `BITDEVOPS_INTERNO_*` ou a gravação recusar a referência dizendo que não existe, a
+plataforma do cliente ainda não ligou o endereço interno: use a pública `${BITDEVOPS_URL_<NOME>}` e diga ao cliente.
+A pasta que entrou no projeto (`publicar` com `projeto`) também tem endereço interno, pelo nome dela no projeto.
+A chamada interna **não passa pela borda** (sem os limites dela e sem o IP do visitante): o app não deve confiar em
+cabeçalho de IP ou de proxy (`X-Forwarded-For`, `CF-Connecting-IP`, `X-Real-IP`) que chega pelo endereço interno, e a
+autenticação entre as partes é do próprio app (ex.: um token compartilhado em variável gravada com `arquivo`). Se o
+resultado de `acompanhar` avisar que o endereço interno de uma parte não foi atualizado, repasse o aviso ao cliente
+como veio (com mais de 10 outras partes no projeto e ambiente, nenhuma parte chama aquela por dentro: use a URL pública).
 
 **Chave que o app gera uma vez** (ex.: `LINK_CHAVE`, `SESSION_SECRET`, `JWT_SECRET`): peça ao cliente para gerar um
 valor aleatório forte no computador dele (ex. `openssl rand -base64 32`) e pôr no arquivo de variáveis fora do git;
